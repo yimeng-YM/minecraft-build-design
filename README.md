@@ -19,16 +19,36 @@ gatehouse about 20 wide, I'll place it myself"*.
 
 - a **Litematica `.litematic`** (and optionally a WorldEdit/Axiom `.schem`) aligned to your real terrain, or a
   portable one you can place anywhere;
-- an **offline 3D preview page** (orbit, cut-aways per floor, day/night, materials, before/after against your
-  screenshot);
+- an **offline 3D preview page** with orbit controls, floor cutaways, a day/night slider, a materials list,
+  and a before/after comparison with your screenshot. Hide the sidebar, go fullscreen, and import local packs;
 - a **survival materials list** (CSV) and a **placement guide** in your language (Chinese or English);
-- automatic **verification**: every block state valid, connections and supports right, every walkable surface lit,
-  every room reachable (walk test with the game's collision boxes), nothing of yours overwritten;
+- automatic **verification** of block states, connections, supports, spawn-proof lighting, and routes to
+  designated targets. The report flags edits that would overwrite existing player-built blocks;
 - optional: a **real-client paste test** (Minecraft opens, Litematica pastes the file, every cell is compared) and a
   narrated **making-of video**.
 
 Terrain can come from a singleplayer save, a server you visited with **Voxy** or **Bobby**, an area you saved with
 **Litematica**, or nothing at all.
+
+### Preview controls and local packs
+
+Open the generated HTML in a WebGL 2 browser. Press **H** to hide or show the sidebar and **F** to enter or
+leave fullscreen. Select **Sun & soft shadows** to see directional shadows as you change the time of day.
+
+- **Texture ZIP** replaces matching block textures using files from your resource pack. The preview needs
+  base textures from a Minecraft client JAR. Pack models, connected textures, and PBR maps are unsupported.
+- **Shader ZIP** uses supported settings such as sun angle, shadow distance, and exposure to approximate the
+  effect in the browser. Full Iris and OptiFine shaders require the game.
+
+Pack files are read locally in the browser. For an existing project, regenerate the deliverables with
+`python scripts/mcb.py -p "path/to/project" all --no-shots` from the skill folder.
+
+### Grass under plants and snow
+
+The design pass preserves grass blocks directly beneath flowers, ferns, saplings, and other ground plants.
+One snow layer also preserves grass and sets `snowy=true`. The toolkit uses dirt under two or more snow layers,
+full snow blocks, and other direct cover such as building blocks or water. The correction carries through
+to the schematic and material counts.
 
 ## Requirements
 
