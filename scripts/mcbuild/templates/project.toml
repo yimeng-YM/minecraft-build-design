@@ -53,6 +53,7 @@ subtitle = ""
 lead = ""                      # one-paragraph pitch shown on the page and in the guide
 front = "south"                # which side is the front (camera presets)
 context = 40                   # surroundings shown around the build (blocks)
+# lighting = "sun"             # start the page and screenshots with directional sun shadows (default "base")
 # views = [ { name = "garden", label = "Garden", pos = [x, y, z], target = [x, y, z], fov = 55 } ]
 
 [ingame]

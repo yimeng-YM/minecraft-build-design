@@ -62,7 +62,9 @@ Redstone machines, entity-based decoration (item frames, armor stands, paintings
 | Cliff / hill top | anchor on rock, railings at edges, views outward | `F.terrain()` to test the rock |
 | Trees on site | keep them (work around) or remove explicitly with AIR clearances | `F.clear` |
 | Neighbours | keep distance ≥ 3, don't overwrite their blocks (verify warns), align to their axes when close | `mcb analyze` |
-Plants only on proper soil (`F.on_ground(..., soil=('grass_block',))`); waterlogging is set automatically where the
+Preserve grass below air, terrestrial plants and one layer of snow. Use dirt below other direct cover,
+including snow layers 2–8, solid snow blocks, building blocks and fluids. Keep plant-specific soil requirements.
+For plant placement use suitable soil (`F.on_ground(..., soil=('grass_block', 'dirt'))`). Waterlogging is set automatically where the
 design overlaps real water; never leave a water source with an open side (verify checks).
 
 ## 5 · Light, circulation, interiors

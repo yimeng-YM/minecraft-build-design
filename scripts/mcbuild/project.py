@@ -98,8 +98,12 @@ class Project:
         return site
 
     # ------------------------------------------------------------ design
+    def export_mode(self, B):
+        kind = B.site.source.get('kind') if B.site is not None else 'none'
+        return self.cfg.get('export', {}).get('mode') or ('site' if kind in ('voxy', 'anvil', 'schematic') else 'portable')
+
     def design_inputs(self):
-        files = [self.root / 'project.toml'] + sorted(self.root.glob('*.py'))
+        files = [self.root / 'project.toml', Path(__file__).with_name('rules.py')] + sorted(self.root.glob('*.py'))
         files += [self.art / 'site.npz'] if (self.art / 'site.npz').exists() else []
         return max(f.stat().st_mtime for f in files if f.exists())
 
@@ -136,7 +140,7 @@ class Project:
                 B = next((v for v in g.values() if isinstance(v, Build)), None)
         if B is None:
             raise SystemExit('the design script made no Build (convention: a module-level variable B, or a function build(project) returning a Build)')
-        n = B.resolve()
+        n = B.resolve(site_soil=self.export_mode(B) == 'site')
         self._save_design(B)
         s = B.summary()
         s['rulesChanged'] = n

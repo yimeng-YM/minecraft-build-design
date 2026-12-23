@@ -294,8 +294,7 @@ def cmd_export(a):
     from . import config
     B = P.design()
     ec = P.cfg.get('export', {})
-    kind = B.site.source.get('kind') if B.site is not None else 'none'
-    mode = ec.get('mode') or ('site' if kind in ('voxy', 'anvil', 'schematic') else 'portable')
+    mode = P.export_mode(B)
     path = P.release_dir / P.litematic_name
     desc = ec.get('description') or (t('export.desc', name=P.name) + (t('export.desc_site') if mode == 'site' else ''))
     author = ec.get('author') or P.cfg['project'].get('author') or config.get('author') or 'mcbuild'

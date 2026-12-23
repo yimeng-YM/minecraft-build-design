@@ -38,6 +38,7 @@ and must dig first. Tell the player this every time.
 |---|---|
 | File decode, header, palette states valid, no overlaps, tile entities | kit bug or hand-edited states → report it, fix code |
 | Design cells == file, copied cells == terrain | stale export → re-run `mcb export` |
+| Covered grass | Keep grass under air, ground plants and a single snow layer. Check that grass under one snow layer has `snowy=true`. Use dirt under other direct cover. Site exports leave existing grass beneath flowers and thin snow in place. |
 | Target game version has every block | a block added later than `target_version` → pick another block |
 | Connections (panes, bars, fences, walls), stair shapes, door/bed/double-plant pairs | placed after resolve or manual states → let the rules pass run, don't hand-set `north=true` |
 | Leaf decay (`persistent=false` leaves without a log within 6) | use `persistent=true` for designed trees |
@@ -63,6 +64,23 @@ top, eye level on natural ground; add/override with `[preview] views`. Neighbour
 context box are included whole (`grow_to_neighbours`). Entity-rendered blocks get stand-ins (beds, chests) or are
 hidden (signs, banners, heads). `mcb shots` renders views headless (Python or Node Playwright; GPU when available,
 software otherwise).
+
+**Preview controls.** Press H to hide or restore the panel, F to enter or leave fullscreen. Esc exits browser
+fullscreen. If the browser denies fullscreen, the page fills its tab. In a clean view the toolbar fades until the
+pointer moves. The original light mode is the default. Choose Sun & soft shadows to see directional shadows that
+follow time, layer cuts and terrain visibility. Set `lighting = "sun"` in `[preview]` for shadows on opening the page
+and in automatic screenshots. Preview lighting has no effect on spawn checks.
+
+- **Texture ZIP** reads matching `assets/<namespace>/textures/block/*.png` locally. It keeps the original geometry,
+  biome tints and unmatched textures, using the top frame for animations. No custom models, connected textures or
+  PBR maps. A map-colour preview needs rebuilding with a client jar before it can load textures.
+- **Shader ZIP** reads numeric literals from files under `shaders/` and shows which settings were recognized.
+  The WebGL renderer approximates sun direction (`sunPathRotation`), shadow resolution (256–4096), shadow distance,
+  `EXPOSURE_MULTIPLIER` and additive `SATURATION`. Conditional options may differ from the game. The page
+  does not run the Iris/OptiFine pipeline. Check the actual pack in Minecraft for exact results.
+- Imports last for this tab session. Reset textures or select Vanilla to undo them. The page never uploads packs.
+  A new preview is needed for older HTML files. Run `mcb design`, `export`, `verify`, `materials`, `preview` and
+  `release` in order when updating an existing build so the soil and counts agree.
 
 ## 4 · Real-client test (`mcb ingame`)
 

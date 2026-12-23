@@ -17,8 +17,8 @@ from pathlib import Path
 import numpy as np
 from . import nbt
 from .registry import (AIR, OFFSET, OPPOSITE, HORIZONTAL, facts, in_tag, from_nbt, make, is_stairs, is_pane_like, is_fence,
-                       is_wall, is_fence_gate, is_door, is_trapdoor, is_bed, is_leaves, is_log, version)
-from .rules import stair_shape, pane_connects, fence_connects, wall_state
+                       is_wall, is_fence_gate, is_door, is_trapdoor, is_bed, is_leaves, is_log, is_air, version)
+from .rules import grass_needs_dirt, stair_shape, pane_connects, fence_connects, wall_state
 from .terrain import kind, is_natural
 from .util import meta, read_json, write_json, log
 
@@ -340,6 +340,16 @@ def verify(project, strict=True):
     # ---- vanilla rules + support
     problems = []
     for p, st in blocks.items():
+        if st.short == 'grass_block':
+            above = at(_nb(p, 'up'))
+            if grass_needs_dirt(above):
+                problems.append(('covered grass_block', p, 'use dirt'))
+            elif (st.get('snowy') == 'true') != in_tag(above, 'minecraft:snow'):
+                problems.append(('grass_block snowy state', p, above.key()))
+        if rep.get('mode') == 'site' and not is_air(st):
+            below = _nb(p, 'down')
+            if below not in build.cells and at(below).short == 'grass_block' and grass_needs_dirt(st):
+                problems.append(('covered site grass_block', below, 'use dirt'))
         if is_pane_like(st) or is_fence(st):
             fn = pane_connects if is_pane_like(st) else fence_connects
             for d in HORIZONTAL:

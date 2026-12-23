@@ -35,7 +35,8 @@ def launch(p, extra=()):
     """A Chromium (Python Playwright handle) whose WebGL works: GPU first, SwiftShader second."""
     last = None
     for kw in ({'channel': 'chromium', 'args': GPU_ARGS + list(extra)}, {'args': GPU_ARGS + list(extra)},
-               {'args': SOFT_ARGS + list(extra)}):
+               {'args': SOFT_ARGS + list(extra)}, {'channel': 'chrome', 'args': GPU_ARGS + list(extra)},
+               {'channel': 'msedge', 'args': GPU_ARGS + list(extra)}):
         try:
             b = p.chromium.launch(**kw)
         except Exception as e:                    # channel not installed, no GPU process ...
@@ -58,6 +59,7 @@ SHOT_JS = """([nm, d, c, x, hp]) => {
   if (d) { const el = document.getElementById('day'); el.value = Math.round(+d * 100); el.dispatchEvent(new Event('input')); }
   if (c) window.viewer.setCut(+c);
   if (x === '0') window.viewer.showContext(false);
+  document.body.classList.toggle('clean', hp === 'h');
   document.querySelector('aside').style.display = hp === 'h' ? 'none' : '';
   document.getElementById('hint').style.display = hp === 'h' ? 'none' : '';
 }"""

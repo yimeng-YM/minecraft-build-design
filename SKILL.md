@@ -1,22 +1,18 @@
 ---
 name: minecraft-build-design
 description: >-
-  Design Minecraft Java Edition builds that paste straight into the player's own world. Reads the real terrain
-  (singleplayer saves, servers cached with Voxy or Bobby, an area saved with Litematica, or no site at all), finds the
-  spot from coordinates, F3 info, screenshots or "next to my house", matches a style (the player's builds, photos, a
-  named style), designs in Python with a tested toolkit and delivers a verified Litematica .litematic (+ .schem), an
-  offline 3D preview page, a survival materials list and a placement guide in the player's language; optional
-  real-client paste test and making-of video. Use it whenever someone wants anything designed or built in Minecraft -
-  house, base, tower, bridge, castle, garden, farm, statue, terraforming, schematic, 投影, 原理图, 建筑设计, 帮我盖,
-  设计一个, 房子, 小屋, 塔, 桥, 亭子, 城堡, 花园, 地形改造, 预览, 材料清单 - even from one screenshot and one sentence.
-  Not for mods, datapacks, redstone engineering or Bedrock Edition.
+  Design and verify Minecraft Java Edition builds from a brief, screenshot, coordinates or existing terrain
+  (saves, Voxy, Bobby, Litematica). Use for houses, bases, bridges, gardens, statues, terraforming, schematics,
+  建筑设计、帮我盖、投影、原理图、地形改造、建筑预览和材料清单. Deliver .litematic and optional .schem files,
+  offline fullscreen 3D previews with local texture and shader pack controls, materials and placement guides.
+  Supports a real-client paste test and making-of video. Excludes mods, datapacks, redstone engineering and Bedrock.
 license: MIT (LICENSE.txt; third-party notices in THIRD_PARTY_NOTICES.md)
-compatibility: >-
-  Needs a shell and Python 3.10+ with numpy and Pillow (pip install -r scripts/requirements.txt). Optional: Java 17+
-  for Voxy caches, JDK 21 + Litematica for the real-client test, Playwright for preview screenshots, ffmpeg + edge-tts
-  for video. Works offline on Windows, macOS and Linux; block data for Minecraft Java 1.21.11 is bundled.
 metadata:
-  version: "2.0.0"
+  compatibility: >-
+    Needs a shell and Python 3.10+ with numpy and Pillow (pip install -r scripts/requirements.txt). Optional Java 17+
+    for Voxy caches, JDK 21 + Litematica for the real-client test, Playwright for preview screenshots, ffmpeg + edge-tts
+    for video. Works offline on Windows, macOS and Linux with bundled Minecraft Java 1.21.11 block data.
+  version: "2.1.1"
   author: "yimeng-YM"
   repository: "https://github.com/yimeng-YM/minecraft-build-design"
   toolkit: "mcbuild"
@@ -35,7 +31,7 @@ the design.
 `<skill>` below means the folder that contains this file. Commands run from any folder:
 
 ```bash
-python <skill>/scripts/mcb.py <command> -p <project folder>     # "python3" on macOS/Linux if "python" is missing
+python <skill>/scripts/mcb.py -p "<project folder>" <command>     # omit -p for doctor, init and selftest
 ```
 
 - First time in an environment: `mcb doctor` (≈ 5 s, read-only). It prints the saved player profile, what works here
@@ -118,6 +114,9 @@ and say it is your choice.
 
 `design.py` builds `B = Build(P.site())` with frames `F = B.frame(origin, turns)`; design in a canonical orientation
 and rotate with `turns` (block states rotate too). Use `shapes` and `nature`; keep all materials in one `PAL` dict.
+Keep `grass_block` under air, ground plants (flowers, grasses, saplings, ferns) and one snow layer
+(`snow[layers=1]`, grass becomes `snowy=true`). Use `dirt` under other direct cover, including deeper snow,
+snow blocks, glass and water. Check plant support separately. A roof with an air gap is fine.
 Loop: `mcb design` (rules pass + drawings) → `mcb export` → `mcb verify` → `mcb preview --shots` → look at the
 images (drawings first, then 3–5 shots: overview, front, eye level, a cut-away, the player's own viewpoint) → fix →
 repeat. Check silhouette from afar, depth (no flat walls), night lighting, how people walk in.
@@ -132,6 +131,10 @@ Optional real-client test for site builds: `mcb ingame` opens a Minecraft window
 Litematica + MaLiLib jars; `mcb doctor` says if it is possible). Ask before running it.
 
 ## 6 · Deliver
+
+The offline preview supports **H** to hide/show controls and **F** for fullscreen. Local texture ZIPs replace matching
+block PNGs. Built-in sun shadows can use compatible settings from shader ZIPs. Describe these as a web approximation,
+never as an Iris render. See [preview controls and limits](references/delivery.md) §3.
 
 `mcb materials && mcb preview --shots && mcb release` → `release/`: the `.litematic` (+ `.schem`), the preview page,
 the materials CSV, screenshots and the guide (使用说明.md / README.md). In the reply (player's language, concise):

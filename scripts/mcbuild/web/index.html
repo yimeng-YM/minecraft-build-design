@@ -22,12 +22,12 @@ button:hover{border-color:#bdb6aa}
 button.on{background:var(--dark);border-color:var(--dark);color:#fff}
 button.wide{grid-column:span 2}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px;margin:7px 0}
-.row input[type=range]{flex:1;accent-color:var(--accent)}
+.row input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
 .row label{display:flex;align-items:center;gap:7px;cursor:pointer}
 input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px}
 .val{font-variant-numeric:tabular-nums;color:var(--muted);min-width:56px;text-align:right}
 dl{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:12.5px;margin:0}
-dt{color:var(--muted)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+dt{color:var(--muted)}dd{margin:0;text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 code{font-family:Consolas,"Cascadia Mono",monospace;font-size:12px;background:#f1eee8;padding:1px 5px;border-radius:4px}
 #drawer{position:absolute;right:18px;top:18px;width:340px;max-height:calc(100% - 36px);overflow:auto;padding:18px 18px 12px;border-radius:14px;background:var(--paper);box-shadow:0 10px 40px rgba(20,30,40,.16);backdrop-filter:blur(10px);display:none}
 #drawer.open{display:block}
@@ -53,13 +53,36 @@ body.ready #loading{opacity:0;pointer-events:none}
 .ggrid figcaption{color:#c9d1d9;font-size:12px;margin-top:6px}
 #gbig{position:absolute;inset:56px 22px 22px;width:calc(100% - 44px);height:calc(100% - 78px);object-fit:contain;display:none;cursor:zoom-out;background:rgba(14,18,24,.96)}
 #gallery.zoom #gbig{display:block}
-@media (max-width:820px){aside{width:236px;padding:14px}h1{font-size:21px}p.lead,.eyebrow,.en{display:none}#hint{display:none}}
+#tools{position:absolute;top:18px;left:18px;display:flex;gap:4px;background:var(--paper);border-radius:11px;padding:4px;box-shadow:0 3px 16px #16233322;transition:opacity .2s}
+#tools button{display:flex;align-items:center;gap:7px;padding:7px 10px;background:transparent;border:0}
+#tools button:hover{background:#e6e4de}
+#tools svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+aside{top:70px;max-height:calc(100% - 88px);scrollbar-width:thin}
+body.collapsed :is(aside,#hint,#drawer),body.clean #tools{display:none}
+body.collapsed #tools span{display:none}
+body.collapsed.idle #tools:not(:hover,:focus-within){opacity:0}
+button:disabled{opacity:.5;cursor:default}
+#textureReset:disabled{display:none}
+select{font:inherit;color:inherit;background:white;min-width:0;flex:1;padding:7px;border:1px solid var(--line);border-radius:8px}
+.packNote{font-size:11.5px;line-height:1.6;overflow-wrap:anywhere;color:var(--muted)}
+.packNote:not(:empty){margin-top:6px}
+.error{color:#9f3c19}
+#drawer{max-width:calc(100% - 36px)}
+@media (max-width:820px){aside{width:min(258px,calc(100% - 36px));padding:14px}h1{font-size:21px}p.lead,.eyebrow,.en{display:none}#hint{display:none}}
 </style>
 </head>
 <body>
 <div id="stage"><canvas id="view" data-t-aria="canvas" aria-label="3D block preview" tabindex="0"></canvas></div>
 <div id="compare"><img id="shot" data-t-alt="shot_alt" alt=""><div id="wipe"><span data-t="wipe"></span></div></div>
-<aside>
+<div id="tools">
+  <button id="togglePanel" aria-controls="panel" aria-expanded="true" aria-keyshortcuts="H">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 4v16"/></svg><span></span>
+  </button>
+  <button id="fullscreen" aria-keyshortcuts="F">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5"/></svg><span></span>
+  </button>
+</div>
+<aside id="panel">
   <div class="eyebrow" id="eyebrow"></div>
   <h1 id="title"></h1>
   <div class="en" id="subtitle"></div>
@@ -67,6 +90,18 @@ body.ready #loading{opacity:0;pointer-events:none}
   <h2 data-t="views"></h2>
   <div class="views" id="views"></div>
   <h2 data-t="light"></h2>
+  <div class="row"><label for="lighting" data-t="lighting"></label><select id="lighting">
+    <option value="base" data-t="base"></option><option value="sun" data-t="sun"></option><option id="customLight" value="custom" hidden></option>
+  </select></div>
+  <div class="views">
+    <button id="shaderLoad" data-t="shaderLoad"></button><button id="textureLoad" data-t="textureLoad"></button>
+    <input hidden type="file" id="shaderFile" accept=".zip"><input hidden type="file" id="textureFile" accept=".zip">
+  </div>
+  <div class="packNote" id="shaderInfo" role="status" hidden></div>
+  <div class="packNote error" id="shaderError" role="alert"></div>
+  <div class="packNote" id="textureInfo" role="status"></div>
+  <div class="packNote error" id="textureError" role="alert"></div>
+  <button id="textureReset" disabled data-t="textureReset" style="margin-top:6px"></button>
   <div class="row"><span data-t="time"></span><input id="day" type="range" min="0" max="100" value="100" data-t-aria="time_aria"><span class="val" id="dayv" data-t="day"></span></div>
   <div class="row"><label><input id="ctx" type="checkbox" checked><span id="ctxl"></span></label></div>
   <div class="row" id="plotrow"><label><input id="plot" type="checkbox" checked><span id="plotl" data-t="plot"></span></label></div>
@@ -174,6 +209,51 @@ body.ready #loading{opacity:0;pointer-events:none}
   wipe.addEventListener('pointerdown', e => { drag = true; wipe.setPointerCapture(e.pointerId); });
   wipe.addEventListener('pointermove', e => { if (!drag || !compare._box) return; cutPct = Math.max(0, Math.min(100, (e.clientX - compare._box.l) / compare._box.w * 100)); layout(); });
   wipe.addEventListener('pointerup', () => { drag = false; });
+
+  const body = document.body, panel = $('togglePanel'), full = $('fullscreen');
+  let restorePanel = true, fallback = false, idleTimer;
+  const isFull = () => !!document.fullscreenElement || fallback;
+  function label(button, text, key) {
+    button.querySelector('span').textContent = text;
+    button.title = text + ' (' + key + ')';
+    button.setAttribute('aria-label', text);
+  }
+  function wake() {
+    body.classList.remove('idle');
+    clearTimeout(idleTimer);
+    if (body.classList.contains('collapsed')) idleTimer = setTimeout(() => body.classList.add('idle'), 1800);
+  }
+  function showPanel(show) {
+    body.classList.toggle('collapsed', !show);
+    panel.setAttribute('aria-expanded', String(show));
+    label(panel, show ? U.collapse : U.expand, 'H');
+    label(full, isFull() ? U.exitFull : U.fullscreen, 'F');
+    if (!show) {
+      drawer.classList.remove('open');
+      $('view').focus({preventScroll:true});
+    }
+    wake();
+  }
+  panel.onclick = () => showPanel(body.classList.contains('collapsed'));
+  full.onclick = async () => {
+    if (document.fullscreenElement) return document.exitFullscreen();
+    if (fallback) { fallback = false; showPanel(restorePanel); return; }
+    restorePanel = !body.classList.contains('collapsed');
+    showPanel(false);
+    try { await document.documentElement.requestFullscreen(); }
+    catch { fallback = true; showPanel(false); }
+  };
+  document.addEventListener('fullscreenchange', () => showPanel(document.fullscreenElement ? false : restorePanel));
+  addEventListener('pointermove', wake, {passive:true});
+  addEventListener('pointerdown', wake, {passive:true});
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape' && fallback) { full.click(); return; }
+    if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || gal.classList.contains('open') ||
+        e.target.matches('input:not([type=range],[type=checkbox]),textarea,[contenteditable]')) return;
+    if (e.code === 'KeyH') panel.click();
+    if (e.code === 'KeyF') full.click();
+  });
+  showPanel(true);
 })();
 </script>
 </body>

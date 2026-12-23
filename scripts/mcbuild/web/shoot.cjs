@@ -10,7 +10,8 @@ const GPU = [process.platform === 'win32' ? '--use-angle=d3d11' : process.platfo
 const SOFT = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 
 async function launch() {   // GPU when WebGL works there (~5x faster), SwiftShader otherwise
-  for (const opts of [{ channel: 'chromium', args: GPU }, { args: GPU }, { args: SOFT }]) {
+  for (const opts of [{ channel: 'chromium', args: GPU }, { args: GPU }, { args: SOFT },
+                      { channel: 'chrome', args: GPU }, { channel: 'msedge', args: GPU }]) {
     let b;
     try { b = await chromium.launch(opts); } catch (e) { continue; }
     const p = await b.newPage();
@@ -45,6 +46,7 @@ async function launch() {   // GPU when WebGL works there (~5x faster), SwiftSha
       if (d) { const el = document.getElementById('day'); el.value = Math.round(+d * 100); el.dispatchEvent(new Event('input')); }
       if (c) window.viewer.setCut(+c);
       if (x === '0') window.viewer.showContext(false);
+      document.body.classList.toggle('clean', hp === 'h');
       document.querySelector('aside').style.display = hp === 'h' ? 'none' : '';
       document.getElementById('hint').style.display = hp === 'h' ? 'none' : '';
     }, [name, day, cut, ctx, hidepanel]);

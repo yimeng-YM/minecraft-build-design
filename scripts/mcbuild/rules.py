@@ -3,10 +3,10 @@
 Litematica pastes states verbatim and its verifier compares them exactly, so a pane that the game would connect
 but the schematic leaves unconnected shows up as "wrong state" and looks broken. Mirrors vanilla rules for:
 stair shapes, pane / iron-bar / fence / wall / fence-gate connections, waterlogging from the real water,
-leaf distance (BFS from logs), snowy grass/podzol/mycelium.
+leaf distance (BFS from logs), snowy ground. Also enforce the design rule for covered grass.
 """
 from __future__ import annotations
-from .registry import (AIR, OFFSET, OPPOSITE, CCW, HORIZONTAL, is_stairs, is_pane_like, is_fence, is_wall, is_fence_gate,
+from .registry import (is_air, parse, OFFSET, OPPOSITE, CCW, HORIZONTAL, is_stairs, is_pane_like, is_fence, is_wall, is_fence_gate,
                        is_leaves, is_log, face_sturdy, cannot_connect, in_tag, facts)
 
 
@@ -76,7 +76,24 @@ def wall_state(get, p, st):
     return st.with_(up=up, **sides)
 
 
-def resolve(B, stairs=True, connections=True, waterlog=True, leaves=True, snowy=True):
+def grass_needs_dirt(above):
+    """Build policy for the adjacent cell. Terrain 'plant' also includes torches and signs."""
+    if is_air(above):
+        return False
+    if above.short == 'snow':
+        return above.get('layers') != '1'
+    f = facts(above)
+    if f.source:
+        return True
+    if 'PlantBlock' in f.classes or 'AbstractPlantPartBlock' in f.classes:
+        return False
+    return above.short not in {
+        'bamboo', 'bamboo_sapling', 'sugar_cane', 'cactus', 'vine', 'big_dripleaf', 'big_dripleaf_stem',
+        'moss_carpet', 'pale_moss_carpet', 'pale_hanging_moss', 'hanging_roots', 'spore_blossom', 'glow_lichen',
+    }
+
+
+def resolve(B, stairs=True, connections=True, waterlog=True, leaves=True, snowy=True, site_soil=False):
     get = B.getw
     changed = 0
 
@@ -85,6 +102,21 @@ def resolve(B, stairs=True, connections=True, waterlog=True, leaves=True, snowy=
         if B.cells[p] != new:
             B.cells[p] = new
             changed += 1
+
+    # Assess the finished layout, including explicit clearances. Only site exports
+    # should add soil below the footprint, never extend a portable build into its mock ground.
+    dirt = parse('dirt')
+    additions = {}
+    for p, st in B.cells.items():
+        if st.short == 'grass_block' and grass_needs_dirt(get(_nb(p, 'up'))):
+            setp(p, dirt)
+        if site_soil and not is_air(st):
+            below = _nb(p, 'down')
+            if below not in B.cells and B.world(below).short == 'grass_block' and grass_needs_dirt(st):
+                additions[below] = B.part.get(p, 'main')
+    for p, part in additions.items():
+        B.putw(p, dirt, part)
+    changed += len(additions)
 
     if stairs:
         for p, st in list(B.cells.items()):

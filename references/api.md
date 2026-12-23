@@ -53,7 +53,7 @@ schematic, origin, margin, box, ground_y, water_y, biome, top, layers, base · `
 keys, read by design.py) · `[export]` mode (site|portable), file, name, author, description (`{x} {y} {z}`
 placeholders), region_penalty, part_names, schem, max_region, target_version · `[verify]` spawnproof, spawnproof_strict, spawnproof_scope (build|area),
 walk_start, walk_targets, walk_swim, max_step, max_drop, allow_floating · `[preview]` title, subtitle, eyebrow,
-lead, front, context, below, above, box, grow_to_neighbours, views (list of {name,label,pos,target,fov,cut} or
+lead, front, context, lighting ("base" or "sun"), below, above, box, grow_to_neighbours, views (list of {name,label,pos,target,fov,cut} or
 {eye,yaw,pitch,fov,compare}), stats, mat_note, context_label, outline_label · `[ingame]` views ({name,label,pos
 (eye),target,time,fov}), modes · `[release]` notes, folder, zip.
 
@@ -79,7 +79,9 @@ F = B.frame((x, y, z), turns=0, mirror=None)
 - `B.cur = 'part'` sets the part for following placements; parts name sub-regions (`[export] part_names`).
 - `B.notes.append('…')` → design-summary and the guide.
 - The kit runs `B.resolve()` (stairs shapes, pane/fence/wall/gate connections, waterlogging from real water,
-  leaf distance, snowy grass) after the script; you may call it yourself before reading states.
+  leaf distance, covered grass to dirt, snowy ground) after the script. Call it only after finalizing cover if you
+  need to inspect states. Grass remains under air, terrestrial plants and `snow[layers=1]`. One snow layer sets
+  `snowy=true` on designed grass. In site mode only other direct cover adds dirt over existing grass positions.
 - design.py must leave a module-level `B` (or define `build(project) -> Build`).
 
 ## 4 · shapes / nature

@@ -10,7 +10,7 @@ import numpy as np
 from PIL import Image
 from .registry import AIR, facts, version, zh_name
 from .util import KIT, HOME, client_jar, log, read_json, write_json
-from .i18n import t, direction, lang
+from .i18n import S as STRINGS, t, direction, lang
 
 WEB = KIT / 'web'
 DIRS = ['east', 'west', 'up', 'down', 'south', 'north']
@@ -352,11 +352,12 @@ def bake_scene(P, B, before=False, box=None):
     def pack(a):
         return base64.b64encode(gzip.compress(np.ascontiguousarray(a).tobytes(), 9)).decode()
 
+    tile_names = {v: k for k, v in A.tiles.items()}
     log('scene', 'box', box, 'visible voxels', len(sids), 'states', len(states), 'atlas tiles', n, '(plain colours)' if getattr(A, 'plain', False) else '')
     return {'box': [X0, Y0, Z0, sx, sy, sz], 'states': [s.key() for s in states], 'models': {str(k): v for k, v in models.items()},
             'opaque': [bool(o) for o in opaque], 'atlas': base64.b64encode(buf.getvalue()).decode(), 'atlasSize': list(atlas.size),
             'voxels': pack(vox), 'grid': pack(grid.astype('<u2')), 'light': pack(light), 'buildBlocks': int((build == 1).sum()),
-            'plain': bool(getattr(A, 'plain', False))}
+            'tileNames': [tile_names.get(i) for i in tile_index], 'plain': bool(getattr(A, 'plain', False))}
 
 
 # ------------------------------------------------------------------ page
@@ -413,6 +414,7 @@ def page_data(P, B, views):
         'title': pc.get('title', P.name), 'subtitle': pc.get('subtitle', ''),
         'eyebrow': pc.get('eyebrow', t('page.eyebrow', v=version())), 'lead': pc.get('lead', ''),
         'views': views, 'stats': stats, 'materials': mats,
+        'lighting': 'sun' if pc.get('lighting') == 'sun' else 'base',
         'matNote': pc.get('mat_note', t('page.matnote')),
         'contextLabel': pc.get('context_label', t('page.context')), 'outline': outline_quads(P, B), 'outlineLabel': pc.get('outline_label'),
         'cutRange': [B.bbox()[0][1] - 1, B.bbox()[1][1] + 1],
@@ -433,7 +435,7 @@ def page_data(P, B, views):
     if gal:
         page['galleryTitle'] = t('page.gallery', v=version())
     page['lang'] = lang()
-    page['ui'] = {k[3:]: t(k) for k in UI_KEYS}
+    page['ui'] = {k[3:]: t(k) for k in STRINGS if k.startswith('ui.')}
     return page
 
 
@@ -467,11 +469,6 @@ def build_preview(P, shots=False, before=False):
 
 
 # ------------------------------------------------------------------ headless screenshots
-UI_KEYS = ['ui.views', 'ui.light', 'ui.time', 'ui.time_aria', 'ui.day', 'ui.dusk', 'ui.evening', 'ui.night', 'ui.plot', 'ui.cut',
-           'ui.cut_aria', 'ui.full', 'ui.layer', 'ui.data', 'ui.materials', 'ui.gallery', 'ui.close', 'ui.canvas', 'ui.shot_alt',
-           'ui.wipe', 'ui.hint', 'ui.loading']
-
-
 def shoot(P, views=None, out_dir=None, width=1600, height=900, html=None):
     """Screenshots of the preview page (Python or Node Playwright, see browser.py); [] when no browser is available."""
     from .browser import shoot as _shoot

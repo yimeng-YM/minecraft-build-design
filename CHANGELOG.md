@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 The version is also recorded in `SKILL.md` (`metadata.version`); release tags are `vX.Y.Z`.
 
+## [2.1.1] - 2026-12-19
+
+- Preserve grass under ground plants and single-layer snow in both portable and site designs.
+  Verify snowy grass states and check both schematic formats and material counts.
+
+## [2.1.0] - 2026-12-19
+
+- Offline previews support collapsible controls, fullscreen, local block texture ZIPs and directional sun shadows.
+  Shader ZIPs can supply compatible numerical settings for the web renderer.
+- The finishing pass replaces grass blocks directly under non-air cells with dirt. Verification checks this rule.
+- Headless preview screenshots can fall back to an installed Chrome or Edge.
+
 ## [2.0.0] - 2026-10-27
 
 First public release. (1.x was a private prototype tied to one machine.)

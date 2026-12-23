@@ -3,6 +3,8 @@
 // headless screenshots and the making-of video stage.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { sunlight, sunShader } from './sunlight.js';
+import { packControls } from './packs.js';
 
 THREE.ColorManagement.enabled = false;   // everything stays in sRGB, like Minecraft's own pipeline
 const S = window.SCENE;
@@ -34,12 +36,13 @@ const uniforms = {
   skyTint: { value: new THREE.Color(1, 1, 1) },
 };
 const vert = `
-attribute vec3 tint; attribute vec2 light;
+attribute vec3 tint; attribute vec2 light; varying vec3 vWorld;
 varying vec2 vUv; varying vec3 vTint; varying vec2 vLight; varying float vDepth; varying float vY;
 void main(){ vUv = uv; vTint = tint; vLight = light;
-  vec4 w = modelMatrix * vec4(position, 1.0); vY = w.y;
+  vec4 w = modelMatrix * vec4(position, 1.0); vY = w.y; vWorld = w.xyz;
   vec4 mv = viewMatrix * w; vDepth = -mv.z; gl_Position = projectionMatrix * mv; }`;
 const frag = `
+${sunShader}
 uniform sampler2D map; uniform float daylight, alphaTest, opacity, fogNear, fogFar, cutTop, cutBottom; uniform vec3 fogColor, skyTint;
 varying vec2 vUv; varying vec3 vTint; varying vec2 vLight; varying float vDepth; varying float vY;
 float curve(float l){ float b = l / (4.0 - 3.0 * l); return mix(b, 1.0 - pow(1.0 - b, 4.0), 0.55); }
@@ -48,10 +51,17 @@ void main(){
   vec4 t = texture2D(map, vUv);
   if (t.a < alphaTest) discard;
   float s = curve(vLight.x * daylight);
+  vec3 sky = skyTint * s;
+  if (sunPower > 0.) {
+    float brightness = sunlight();
+    vec3 sunTint = mix(vec3(.81,.9,1.12), vec3(1.05,1.,.89), smoothstep(.64,1.12,brightness));
+    sky *= mix(vec3(1.), sunTint * brightness, sunPower);
+  }
   float b = curve(vLight.y);
-  vec3 lm = max(vec3(s) * skyTint, vec3(b) * vec3(1.0, 0.86, 0.66));
+  vec3 lm = max(sky, vec3(b) * vec3(1.0, 0.86, 0.66));
   lm = max(lm, vec3(0.035, 0.04, 0.06));
   vec3 c = t.rgb * vTint * lm;
+  c = mix(vec3(dot(c, vec3(.2126,.7152,.0722))), c, saturation) * exposure;
   c = mix(c, fogColor, smoothstep(fogNear, fogFar, vDepth));
   gl_FragColor = vec4(c, t.a * opacity);
 }`;
@@ -68,6 +78,8 @@ function material(translucent, layer, water) {
 
 const layers = { build: new THREE.Group(), context: new THREE.Group() };
 scene.add(layers.build, layers.context);
+const sun = sunlight(renderer, layers, cuts, uniforms.map, S.box);
+Object.assign(uniforms, sun.uniforms);
 
 async function build() {
   const grid = await inflate(S.grid, Uint16Array);
@@ -78,6 +90,15 @@ async function build() {
   tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false;
   tex.flipY = false; tex.colorSpace = THREE.NoColorSpace; tex.needsUpdate = true;
   uniforms.map.value = tex;
+  packControls(S, PAGE, img, renderer.capabilities.maxTextureSize, image => {
+    const old = uniforms.map.value;
+    const next = image === img ? tex : new THREE.CanvasTexture(image);
+    next.magFilter = next.minFilter = THREE.NearestFilter;
+    next.generateMipmaps = next.flipY = false;
+    uniforms.map.value = next;
+    if (old !== tex) old.dispose();
+    dirty = true;
+  }, settings => { sun.configure(settings); dirty = true; });
   const [AW, AH] = S.atlasSize, TCOLS = AW / 16;
   const OPQ = Uint8Array.from(S.opaque, v => v ? 1 : 0);
   const models = S.models;
@@ -186,6 +207,7 @@ function setPreset(name) {
 const SKY = { day: new THREE.Color('#bcd7ea'), dusk: new THREE.Color('#e7a983'), night: new THREE.Color('#0b1426') };
 const TINT = { day: new THREE.Color(1, 1, 1), dusk: new THREE.Color(1, 0.84, 0.72), night: new THREE.Color(0.52, 0.62, 1) };
 function setDay(t) {           // 0 night .. 0.5 dusk .. 1 day
+  sun.setTime(t);
   const k = t > 0.5 ? (t - 0.5) * 2 : t * 2, a = t > 0.5 ? 'dusk' : 'night', b = t > 0.5 ? 'day' : 'dusk';
   const col = SKY[a].clone().lerp(SKY[b], k);
   uniforms.fogColor.value.copy(col); scene.background = col.clone();
@@ -213,7 +235,8 @@ function resize() {
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); dirty = true;
   }
 }
-function loop() { resize(); controls.update(); if (dirty) { renderer.render(scene, camera); dirty = false; } requestAnimationFrame(loop); }
+function renderScene() { sun.refresh(); renderer.render(scene, camera); }
+function loop() { resize(); controls.update(); if (dirty) { renderScene(); dirty = false; } requestAnimationFrame(loop); }
 
 window.viewer = {
   setPreset, setDay, presets,
@@ -227,7 +250,7 @@ window.viewer = {
   showBuild(v) { layers.build.visible = v; dirty = true; },
   showContext(v) { layers.context.visible = v; dirty = true; },
   showOutline(v) { if (plotOutline) plotOutline.visible = v; dirty = true; },
-  render() { resize(); renderer.render(scene, camera); },
+  render() { resize(); renderScene(); },
   scene, layers, THREE, camera, controls, box: S.box,
 };
 setDay(1);
