@@ -31,7 +31,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # Use the Intel runner pool to avoid the macOS ARM64 queue timeouts.
+        os: [ubuntu-latest, windows-latest, macos-15-intel]
         python: ['3.10', '3.14']
     runs-on: ${{ matrix.os }}
     env:
